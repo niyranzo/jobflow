@@ -1,0 +1,132 @@
+@import "tailwindcss";
+
+/* ------------------------------------------------------------------
+   Sistema de diseño de JobFlow: retro-modernista.
+   Arena de fondo, tinta marrón en lugar de negro y cuatro colores vivos
+   con significado fijo: IT azul, Atención al cliente amapola,
+   Otros verde azulado y Total caléndula.
+   ------------------------------------------------------------------ */
+@theme {
+  --color-sand: #efe4d0;
+  --color-sand-deep: #e2d2b4;
+  --color-cream: #fbf4e6;
+  --color-espresso: #2b1b14;
+  --color-espresso-soft: #6a5548;
+
+  --color-marigold: #f4b41c;
+  --color-marigold-deep: #a8700a;
+  --color-poppy: #f2603f;
+  --color-poppy-deep: #9a2f1a;
+  --color-lagoon: #17a58a;
+  --color-lagoon-deep: #0b5e4e;
+  --color-azure: #3c95f2;
+  --color-azure-deep: #1f4e9a;
+
+  --font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Unbounded Variable", "Poppins", ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    background: var(--color-sand);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background: var(--color-sand);
+    color: var(--color-espresso);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-espresso);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background: var(--color-marigold);
+    color: var(--color-espresso);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  /* Cada categoría define su color y el tono oscuro de su sombra */
+  [data-tone="it"] {
+    --tone: var(--color-azure);
+    --tone-deep: var(--color-azure-deep);
+  }
+  [data-tone="atencion"] {
+    --tone: var(--color-poppy);
+    --tone-deep: var(--color-poppy-deep);
+  }
+  [data-tone="otros"] {
+    --tone: var(--color-lagoon);
+    --tone-deep: var(--color-lagoon-deep);
+  }
+  [data-tone="total"] {
+    --tone: var(--color-marigold);
+    --tone-deep: var(--color-marigold-deep);
+  }
+
+  /* Borde marcado + sombra desplazada. --o es el desplazamiento, --shade el color */
+  .retro-box {
+    border: 2px solid var(--color-espresso);
+    box-shadow: var(--o, 6px) var(--o, 6px) 0 0 var(--shade, var(--color-espresso));
+  }
+
+  /* Efecto de pulsador: se levanta al pasar el ratón y se hunde al pulsar */
+  .retro-press {
+    transition:
+      transform 140ms ease-out,
+      box-shadow 140ms ease-out;
+  }
+  @media (hover: hover) {
+    .retro-press:where(:not(:disabled, [aria-disabled="true"], [aria-pressed="true"])):hover {
+      transform: translate(-2px, -2px);
+      box-shadow:
+        calc(var(--o, 6px) + 2px) calc(var(--o, 6px) + 2px) 0 0
+        var(--shade, var(--color-espresso));
+    }
+  }
+  .retro-press:where(:not(:disabled, [aria-disabled="true"])):active,
+  .retro-press[aria-pressed="true"] {
+    transform: translate(var(--o, 6px), var(--o, 6px));
+    box-shadow: 0 0 0 0 var(--shade, var(--color-espresso));
+  }
+  .retro-press[aria-pressed="true"] {
+    outline: 3px solid var(--color-espresso);
+    outline-offset: 3px;
+  }
+
+  /* Hoja de detalle: entra desde abajo al abrirse */
+  .sheet[open] {
+    animation: sheet-in 180ms ease-out;
+  }
+  .sheet::backdrop {
+    background: rgb(43 27 20 / 0.6);
+  }
+  @keyframes sheet-in {
+    from {
+      opacity: 0;
+      transform: translateY(24px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
