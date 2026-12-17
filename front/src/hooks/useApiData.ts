@@ -57,5 +57,10 @@ export function useApiData<T>(
   const error = isCurrent ? settled?.error ?? null : null;
   const reload = useCallback(() => setVersion((v) => v + 1), []);
 
-  return { data, error, loading, reload };
+  /** Cambia los datos en pantalla al momento, sin esperar a la siguiente petición. */
+  const mutate = useCallback((update: (data: T) => T) => {
+    setSettled((previous) => (previous?.data ? { ...previous, data: update(previous.data) } : previous));
+  }, []);
+
+  return { data, error, loading, reload, mutate };
 }

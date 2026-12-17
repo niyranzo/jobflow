@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* "dark:" responde al botón de tema, no solo a la preferencia del sistema */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 /* ------------------------------------------------------------------
    Sistema de diseño de JobFlow: retro-modernista.
    Arena de fondo, tinta marrón en lugar de negro y cuatro colores vivos
@@ -22,11 +25,40 @@
   --color-azure: #3c95f2;
   --color-azure-deep: #1f4e9a;
 
+  --color-shade: #2b1b14;
+
   --font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Unbounded Variable", "Poppins", ui-sans-serif, system-ui, sans-serif;
 }
 
 @layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  /* Modo oscuro: café tostado de fondo, tinta crema, colores de categoría densos para
+     que el texto claro se lea, y sombras en el tono vivo de cada color. */
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+
+    --color-sand: #1b1310;
+    --color-sand-deep: #45342a;
+    --color-cream: #2a1e18;
+    --color-espresso: #f3e6d2;
+    --color-espresso-soft: #c4ad98;
+
+    --color-marigold: #7a5608;
+    --color-marigold-deep: #f4b41c;
+    --color-poppy: #93381f;
+    --color-poppy-deep: #f2704f;
+    --color-lagoon: #126150;
+    --color-lagoon-deep: #2fc4a4;
+    --color-azure: #1f548c;
+    --color-azure-deep: #5aa9f7;
+
+    --color-shade: #6b5142;
+  }
+
   html {
     background: var(--color-sand);
     scroll-behavior: smooth;
@@ -85,7 +117,7 @@
   /* Borde marcado + sombra desplazada. --o es el desplazamiento, --shade el color */
   .retro-box {
     border: 2px solid var(--color-espresso);
-    box-shadow: var(--o, 6px) var(--o, 6px) 0 0 var(--shade, var(--color-espresso));
+    box-shadow: var(--o, 6px) var(--o, 6px) 0 0 var(--shade, var(--color-shade));
   }
 
   /* Efecto de pulsador: se levanta al pasar el ratón y se hunde al pulsar */
@@ -99,13 +131,13 @@
       transform: translate(-2px, -2px);
       box-shadow:
         calc(var(--o, 6px) + 2px) calc(var(--o, 6px) + 2px) 0 0
-        var(--shade, var(--color-espresso));
+        var(--shade, var(--color-shade));
     }
   }
-  .retro-press:where(:not(:disabled, [aria-disabled="true"])):active,
+  .retro-press:where(:not(:disabled, [aria-disabled="true"], :has([data-card-action]:active))):active,
   .retro-press[aria-pressed="true"] {
     transform: translate(var(--o, 6px), var(--o, 6px));
-    box-shadow: 0 0 0 0 var(--shade, var(--color-espresso));
+    box-shadow: 0 0 0 0 var(--shade, var(--color-shade));
   }
   .retro-press[aria-pressed="true"] {
     outline: 3px solid var(--color-espresso);
@@ -117,7 +149,7 @@
     animation: sheet-in 180ms ease-out;
   }
   .sheet::backdrop {
-    background: rgb(43 27 20 / 0.6);
+    background: rgb(20 12 8 / 0.65);
   }
   @keyframes sheet-in {
     from {

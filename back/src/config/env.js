@@ -60,6 +60,8 @@ if (/[\r\n]/.test(webhookHeaderValue)) {
 
 export const env = {
   port: port('PORT', 4000),
+  // Solo accesible desde este ordenador: la API puede borrar ofertas y no tiene usuarios.
+  host: process.env.HOST || '127.0.0.1',
   corsOrigin: process.env.CORS_ORIGIN || 'http://localhost:3000',
   db: {
     host: process.env.DB_HOST || 'localhost',

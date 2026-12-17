@@ -19,7 +19,7 @@ flowchart LR
     subgraph Tu ordenador
         FRONT[Frontend<br/>Next.js :3000] --> BACK[Backend<br/>Express :4000]
     end
-    BACK -- solo lectura --> PG
+    BACK -- lee, guarda estados y elimina --> PG
     BACK -- webhook + API de ejecuciones --> N8N
 ```
 
@@ -42,6 +42,12 @@ El frontend nunca toca PostgreSQL ni n8n y no contiene ninguna clave: solo el ba
 - Pulsar **«Sincronizar correos»** para que n8n procese ahora los correos de los últimos dos
   días. El botón muestra el estado real (pendiente, sincronizando, completado, error), se
   bloquea mientras dura y, al terminar, actualiza las cifras y el listado sin recargar.
+
+- Marcar cada oferta como **Pendiente, Aplicada, Entrevista, Descartada o Aceptada**, ver
+  cuántas hay en cada estado y filtrar por él.
+- **Eliminar** una oferta (con confirmación). Se borra de PostgreSQL.
+- **Compartir** el enlace original: se copia al portapapeles y en móvil abre el menú del sistema.
+- Cambiar entre **modo claro y oscuro**; la elección se recuerda en el navegador.
 
 ## Requisitos
 
@@ -123,6 +129,7 @@ Las variables de n8n son opcionales: sin ellas el dashboard funciona, pero el bo
 sincronización avisa de que no está configurado.
 
 ```bash
+npm run migrate               # crea la tabla de estados (no toca tus ofertas)
 npm run dev
 ```
 
@@ -155,9 +162,11 @@ Abre <http://localhost:3000>. Si tu backend no está en `http://localhost:4000`,
 | Método | URL | Qué hace |
 |---|---|---|
 | GET | `/api/health` | Comprueba la conexión con PostgreSQL |
-| GET | `/api/stats` | Totales: `total`, `it`, `atencionCliente`, `otros` |
-| GET | `/api/offers` | Listado paginado. Parámetros: `page`, `limit` (1–50), `search`, `categoria`, `ubicacion`, `order` (`desc`/`asc`) |
+| GET | `/api/stats` | Totales: `total`, `it`, `atencionCliente`, `otros`, `estados` |
+| GET | `/api/offers` | Listado paginado. Parámetros: `page`, `limit` (1–50), `search`, `categoria`, `ubicacion`, `estado`, `order` (`desc`/`asc`) |
 | GET | `/api/offers/:id` | Detalle de una oferta (incluye `descripcion`) |
+| PATCH | `/api/offers/:id/estado` | Cambia el estado: `{ "estado": "APLICADA" }` |
+| DELETE | `/api/offers/:id` | Elimina la oferta de la base de datos |
 | POST | `/api/sync` | Inicia la sincronización en n8n (202 con el id de la ejecución) |
 | GET | `/api/sync/status/:id` | Estado real: `syncing`, `completed` o `error` (con mensaje) |
 | GET | `/api/sync/current` | Sincronización en curso o `null` (para retomarla al recargar) |
@@ -191,7 +200,9 @@ Cada carpeta tiene su propio `README.md` con más detalle.
 
 - Las credenciales viven solo en `back/.env`, que **no se sube a GitHub** (está en `.gitignore`).
   Sube siempre `.env.example`, que solo lleva valores ficticios.
-- El backend se conecta a PostgreSQL en **modo solo lectura**: no puede modificar ni borrar ofertas.
+- Las consultas usan una conexión **de solo lectura**; solo cambiar un estado, eliminar una oferta y
+  las migraciones usan otra con escritura.
+- La API no tiene usuarios, por eso solo escucha en `127.0.0.1` (variable `HOST`).
 - Los parámetros de la API se validan y todas las consultas SQL van parametrizadas.
 - El navegador no conoce la URL del webhook, la clave de n8n ni la contraseña de la base de datos.
 - `POST /api/sync` rechaza las peticiones que no vengan del dashboard (`CORS_ORIGIN`).
@@ -217,6 +228,8 @@ Cada carpeta tiene su propio `README.md` con más detalle.
 
 ## Notas
 
+- El estado se guarda en `public.ofertas_seguimiento`; la tabla `ofertas` no cambia. Una oferta sin
+  fila ahí está «Pendiente».
 - La tabla `ofertas` no tiene restricción `UNIQUE` sobre `message_id`, así que pueden existir
   ofertas repetidas. La sincronización del dashboard evita reprocesar correos ya etiquetados,
   pero no deduplica ofertas ya guardadas.

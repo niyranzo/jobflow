@@ -2,7 +2,7 @@
 import pg from 'pg';
 import { env } from './env.js';
 
-export const pool = new pg.Pool({
+const connection = {
   host: env.db.host,
   port: env.db.port,
   database: env.db.database,
@@ -11,12 +11,18 @@ export const pool = new pg.Pool({
   max: 5,
   connectionTimeoutMillis: 5000,
   idleTimeoutMillis: 30000,
-  // Seguridad extra: este backend SOLO lee. Con esta opción, PostgreSQL rechaza
-  // cualquier INSERT/UPDATE/DELETE que se intentara ejecutar por error.
-  options: '-c default_transaction_read_only=on',
-});
+};
+
+// Consultas normales: SOLO lectura. PostgreSQL rechaza cualquier INSERT/UPDATE/DELETE
+// que se intentara ejecutar por error con este pool.
+export const pool = new pg.Pool({ ...connection, options: '-c default_transaction_read_only=on' });
+
+// Escritura: solo para cambiar el estado, eliminar una oferta y las migraciones.
+export const writePool = new pg.Pool({ ...connection, max: 2 });
 
 // Evita que un corte de conexión inactiva tumbe el proceso
-pool.on('error', (err) => {
-  console.error('[db] Error en una conexión inactiva:', err.message);
-});
+for (const each of [pool, writePool]) {
+  each.on('error', (err) => {
+    console.error('[db] Error en una conexión inactiva:', err.message);
+  });
+}

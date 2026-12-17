@@ -1,3 +1,5 @@
+import { ThemeToggle } from "./ThemeToggle";
+
 // Barra superior fija: marca a la izquierda y salto a cada sección a la derecha.
 export function TopBar() {
   return (
@@ -12,15 +14,19 @@ export function TopBar() {
         </a>
         <nav aria-label="Secciones">
           <ul className="flex items-center gap-1 text-sm font-semibold">
-            <li>
-              <a href="#resumen" className="rounded-full px-3.5 py-2 hover:bg-espresso hover:text-cream">
+            {/* En pantallas muy estrechas no cabe junto al botón de tema */}
+            <li className="max-[359px]:hidden">
+              <a href="#resumen" className="rounded-full px-2 py-2 hover:bg-espresso sm:px-3.5 hover:text-cream">
                 Resumen
               </a>
             </li>
             <li>
-              <a href="#ofertas" className="rounded-full px-3.5 py-2 hover:bg-espresso hover:text-cream">
+              <a href="#ofertas" className="rounded-full px-2 py-2 hover:bg-espresso sm:px-3.5 hover:text-cream">
                 Ofertas
               </a>
+            </li>
+            <li className="ml-1 sm:ml-2">
+              <ThemeToggle />
             </li>
           </ul>
         </nav>

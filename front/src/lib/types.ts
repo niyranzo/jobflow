@@ -2,6 +2,7 @@
 
 export type Category = "IT" | "ATENCION_CLIENTE" | "OTROS";
 export type SortOrder = "asc" | "desc";
+export type OfferStatus = "PENDIENTE" | "APLICADA" | "ENTREVISTA" | "DESCARTADA" | "ACEPTADA";
 
 export interface Offer {
   id: number;
@@ -11,6 +12,7 @@ export interface Offer {
   categoria: string | null;
   enlace: string | null;
   fecha_registro: string | null;
+  estado: OfferStatus;
 }
 
 export interface OfferDetail extends Offer {
@@ -34,6 +36,7 @@ export interface Stats {
   it: number;
   atencionCliente: number;
   otros: number;
+  estados: Record<OfferStatus, number>;
 }
 
 // Estado de una sincronización con n8n (lo calcula el backend a partir de la ejecución real)
@@ -50,6 +53,7 @@ export interface OffersQuery {
   limit: number;
   search: string;
   categoria: Category | "";
+  estado: OfferStatus | "";
   ubicacion: string;
   order: SortOrder;
 }

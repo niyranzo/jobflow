@@ -20,6 +20,8 @@ npm run dev
 | GET | `/api/stats` | Totales: `total`, `it`, `atencionCliente`, `otros` |
 | GET | `/api/offers` | Listado paginado con búsqueda y filtros |
 | GET | `/api/offers/:id` | Detalle de una oferta (incluye `descripcion`) |
+| PATCH | `/api/offers/:id/estado` | Cambia el estado de una oferta |
+| DELETE | `/api/offers/:id` | Elimina la oferta (y su estado) |
 | POST | `/api/sync` | Inicia la sincronización de correos en n8n (responde 202 con el id de la ejecución) |
 | GET | `/api/sync/status/:id` | Estado real de esa ejecución: `syncing`, `completed` o `error` (con mensaje) |
 | GET | `/api/sync/current` | La sincronización en curso, o `null` (para retomarla tras recargar la página) |
@@ -33,6 +35,7 @@ Parámetros de `GET /api/offers` (todos opcionales):
 | `search` | texto (busca en puesto y empresa) | — |
 | `categoria` | `IT`, `ATENCION_CLIENTE`, `OTROS` | — |
 | `ubicacion` | texto (contiene) | — |
+| `estado` | `PENDIENTE`, `APLICADA`, `ENTREVISTA`, `DESCARTADA`, `ACEPTADA` | — |
 | `order` | `desc` (más recientes primero) o `asc` | `desc` |
 
 Respuesta: `{ "data": [...], "pagination": { "page", "limit", "total", "totalPages" } }`.
@@ -54,7 +57,8 @@ src/
 └── server.js     arranca el servidor
 ```
 
-El backend solo lee de PostgreSQL: la conexión está en modo solo lectura.
+Las consultas usan una conexión de solo lectura. La escritura está limitada a
+`services/offers.write.service.js` y a las migraciones (`npm run migrate`).
 
 ## Sincronización con n8n
 

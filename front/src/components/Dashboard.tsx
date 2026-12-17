@@ -5,8 +5,11 @@ import { useDebounce } from "@/hooks/useDebounce";
 import { useLocations, useOffers, useStats } from "@/hooks/useDashboardData";
 import { useQueryParam } from "@/hooks/useQueryParam";
 import { useSync } from "@/hooks/useSync";
+import { ApiError, deleteOffer, updateOfferStatus } from "@/lib/api";
 import { formatNumber } from "@/lib/format";
-import type { Category, Offer, SortOrder } from "@/lib/types";
+import { statusInfo } from "@/lib/status";
+import type { Category, Offer, OfferStatus, SortOrder } from "@/lib/types";
+import { ConfirmDeleteDialog } from "./ConfirmDeleteDialog";
 import { Filters } from "./Filters";
 import { Hero } from "./Hero";
 import { OfferList } from "./OfferList";
@@ -14,7 +17,9 @@ import { OfferModal } from "./OfferModal";
 import { Pagination } from "./Pagination";
 import { Ribbons } from "./Ribbons";
 import { StatsGrid } from "./StatsGrid";
+import { StatusFilter } from "./StatusFilter";
 import type { SyncStatus } from "./SyncButton";
+import { useToast } from "./Toasts";
 import { TopBar } from "./TopBar";
 
 const PAGE_SIZE = 12;
@@ -28,17 +33,26 @@ export function Dashboard() {
   const search = searchInput.trim() === "" ? "" : debouncedSearch;
   const [categoria, setCategoria] = useState<Category | "">("");
   const [ubicacion, setUbicacion] = useState("");
+  const [estado, setEstado] = useState<OfferStatus | "">("");
   const [order, setOrder] = useState<SortOrder>("desc");
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<Offer | null>(null);
 
+  const [toDelete, setToDelete] = useState<Offer | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const notify = useToast();
+
   // Datos
   const stats = useStats();
   const locations = useLocations();
-  const offers = useOffers({ page, limit: PAGE_SIZE, search, categoria, ubicacion, order });
+  const offers = useOffers({ page, limit: PAGE_SIZE, search, categoria, ubicacion, estado, order });
 
-  const hasFilters = searchInput.trim() !== "" || categoria !== "" || ubicacion !== "";
+  const hasFilters = searchInput.trim() !== "" || categoria !== "" || ubicacion !== "" || estado !== "";
   const pagination = offers.error ? null : (offers.data?.pagination ?? null);
+
+  // Si al eliminar o cambiar de estado la página actual se queda vacía, se retrocede
+  const lastPage = Math.max(1, pagination?.totalPages ?? 1);
+  if (pagination && !offers.loading && page > lastPage) setPage(lastPage);
 
   // Sincronización real con n8n. Al terminar bien se vuelven a pedir cifras, ubicaciones y listado.
   const [totalBefore, setTotalBefore] = useState<number | null>(null);
@@ -96,6 +110,52 @@ export function Dashboard() {
     setPage(1);
   }
 
+  function handleEstado(value: OfferStatus | "") {
+    setEstado(value);
+    setPage(1);
+  }
+
+  async function handleStatus(offer: Offer, next: OfferStatus) {
+    try {
+      await updateOfferStatus(offer.id, next);
+      offers.mutate((current) => ({
+        ...current,
+        data: current.data.map((item) => (item.id === offer.id ? { ...item, estado: next } : item)),
+      }));
+      setSelected((current) => (current?.id === offer.id ? { ...current, estado: next } : current));
+      notify(`Estado actualizado: ${statusInfo(next).label}`);
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "No se pudo cambiar el estado.", "error");
+    }
+    stats.reload();
+    offers.reload();
+  }
+
+  async function confirmDelete() {
+    if (!toDelete) return;
+    const { id } = toDelete;
+    setDeleting(true);
+    try {
+      await deleteOffer(id);
+      notify("Oferta eliminada");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "No se pudo eliminar la oferta.", "error");
+      // 404 = ya no está en la base: se quita también de la pantalla. Otro error: se deja todo como está
+      if (!(error instanceof ApiError && error.status === 404)) {
+        setDeleting(false);
+        setToDelete(null);
+        return;
+      }
+    }
+    offers.mutate((current) => ({ ...current, data: current.data.filter((item) => item.id !== id) }));
+    setSelected((current) => (current?.id === id ? null : current));
+    setDeleting(false);
+    setToDelete(null);
+    stats.reload();
+    offers.reload();
+    locations.reload();
+  }
+
   function handleOrder(value: SortOrder) {
     setOrder(value);
     setPage(1);
@@ -112,6 +172,7 @@ export function Dashboard() {
     setSearchInput("");
     setCategoria("");
     setUbicacion("");
+    setEstado("");
     setPage(1);
   }
 
@@ -138,6 +199,7 @@ export function Dashboard() {
 
         <section id="resumen" aria-label="Resumen de ofertas" className="mx-auto max-w-6xl scroll-mt-20 px-4 pt-8 sm:px-6">
           <StatsGrid stats={stats.data} unavailable={stats.error !== null} selected={categoria} onSelect={handleCategoria} />
+          <StatusFilter stats={stats.data} selected={estado} onSelect={handleEstado} />
         </section>
 
         <section id="ofertas" aria-labelledby="ofertas-title" className="mx-auto max-w-6xl scroll-mt-16 px-4 pb-20 pt-14 sm:px-6">
@@ -181,6 +243,8 @@ export function Dashboard() {
             onOpen={setSelected}
             onRetry={handleRetry}
             onClearFilters={clearFilters}
+            onStatus={handleStatus}
+            onDelete={setToDelete}
           />
 
           {pagination && pagination.totalPages > 1 && (
@@ -193,7 +257,8 @@ export function Dashboard() {
         Los datos salen de tu base PostgreSQL y se actualizan al sincronizar.
       </footer>
 
-      <OfferModal offer={selected} onClose={() => setSelected(null)} />
+      <OfferModal offer={selected} onClose={() => setSelected(null)} onStatus={handleStatus} onDelete={setToDelete} />
+      <ConfirmDeleteDialog offer={toDelete} busy={deleting} onCancel={() => setToDelete(null)} onConfirm={() => void confirmDelete()} />
     </>
   );
 }

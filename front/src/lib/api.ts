@@ -1,6 +1,6 @@
 // Único punto del frontend que habla con el backend Express.
 // No contiene credenciales: solo la dirección pública de la API.
-import type { OfferDetail, OffersQuery, OffersResponse, Stats, SyncState } from "./types";
+import type { OfferDetail, OfferStatus, OffersQuery, OffersResponse, Stats, SyncState } from "./types";
 
 const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000").replace(/\/$/, "");
 
@@ -56,12 +56,25 @@ export function fetchOffers(query: OffersQuery, signal?: AbortSignal): Promise<O
   if (query.search) params.set("search", query.search);
   if (query.categoria) params.set("categoria", query.categoria);
   if (query.ubicacion) params.set("ubicacion", query.ubicacion);
+  if (query.estado) params.set("estado", query.estado);
   return request<OffersResponse>(`/api/offers?${params}`, signal);
 }
 
 export async function fetchOffer(id: number, signal?: AbortSignal): Promise<OfferDetail> {
   const response = await request<{ data: OfferDetail }>(`/api/offers/${id}`, signal);
   return response.data;
+}
+
+export async function updateOfferStatus(id: number, estado: OfferStatus): Promise<void> {
+  await request(`/api/offers/${id}/estado`, undefined, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ estado }),
+  });
+}
+
+export async function deleteOffer(id: number): Promise<void> {
+  await request(`/api/offers/${id}`, undefined, { method: "DELETE" });
 }
 
 // El backend no tiene (todavía) un endpoint de ubicaciones, así que se recogen

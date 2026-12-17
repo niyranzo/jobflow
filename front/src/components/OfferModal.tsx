@@ -7,8 +7,9 @@ import { formatDateTime, humanize, safeHttpUrl } from "@/lib/format";
 import type { Offer } from "@/lib/types";
 import { CategoryBadge } from "./CategoryBadge";
 import { BuildingIcon, CalendarIcon, CloseIcon, ExternalIcon, PinIcon } from "./Icons";
+import { OfferActions, type OfferHandlers } from "./OfferActions";
 
-interface OfferModalProps {
+interface OfferModalProps extends OfferHandlers {
   /** Oferta pulsada en el listado; null = cerrado. */
   offer: Offer | null;
   onClose: () => void;
@@ -16,7 +17,7 @@ interface OfferModalProps {
 
 // Detalle de una oferta. En móvil sale como hoja desde abajo y en escritorio como ventana centrada.
 // Usa el elemento <dialog> del navegador: ya trae foco atrapado, tecla Esc y fondo bloqueado.
-export function OfferModal({ offer, onClose }: OfferModalProps) {
+export function OfferModal({ offer, onClose, onStatus, onDelete }: OfferModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const detail = useOffer(offer?.id ?? null);
 
@@ -46,7 +47,10 @@ export function OfferModal({ offer, onClose }: OfferModalProps) {
     <dialog
       ref={dialogRef}
       aria-labelledby="offer-title"
-      onClose={onClose}
+      // El diálogo de confirmación se abre encima: su cierre no debe cerrar también este
+      onClose={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
       onClick={(event) => {
         // Un clic en el fondo oscuro llega al propio <dialog>
         if (event.target === event.currentTarget) onClose();
@@ -76,6 +80,8 @@ export function OfferModal({ offer, onClose }: OfferModalProps) {
           </div>
 
           <div className="space-y-6 overflow-y-auto overscroll-contain p-5 sm:p-6">
+            <OfferActions offer={offer} onStatus={onStatus} onDelete={onDelete} />
+
             <dl className="grid gap-3 text-[15px] sm:grid-cols-2">
               {offer.empresa && (
                 <div className="flex items-start gap-2.5">

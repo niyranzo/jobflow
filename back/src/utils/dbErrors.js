@@ -41,7 +41,7 @@ export function describeDbError(err) {
     case '3D000':
       return `La base de datos "${database}" no existe. Revisa DB_NAME en back/.env.`;
     case '42P01':
-      return 'No se encuentra la tabla public.ofertas en la base de datos.';
+      return 'Falta una tabla en la base de datos. Ejecuta «npm run migrate» en back/ (y comprueba que existe public.ofertas).';
     default:
       return 'Error inesperado al consultar PostgreSQL. Mira la consola del backend para más detalles.';
   }

@@ -1,9 +1,10 @@
 import type { Offer } from "@/lib/types";
 import { AlertIcon, MailIcon, SearchIcon } from "./Icons";
+import type { OfferHandlers } from "./OfferActions";
 import { OfferCard } from "./OfferCard";
 import { ActionButton, StateMessage } from "./StateMessage";
 
-interface OfferListProps {
+interface OfferListProps extends OfferHandlers {
   offers: Offer[] | null;
   /** Hay una petición en curso. */
   loading: boolean;
@@ -17,7 +18,7 @@ interface OfferListProps {
 
 const GRID = "grid gap-5 sm:grid-cols-2 sm:gap-6 xl:grid-cols-3";
 
-export function OfferList({ offers, loading, error, hasFilters, onOpen, onRetry, onClearFilters }: OfferListProps) {
+export function OfferList({ offers, loading, error, hasFilters, onOpen, onRetry, onClearFilters, onStatus, onDelete }: OfferListProps) {
   if (error) {
     return (
       <StateMessage
@@ -66,7 +67,7 @@ export function OfferList({ offers, loading, error, hasFilters, onOpen, onRetry,
     <ul className={`${GRID} transition-opacity ${loading ? "opacity-60" : ""}`} aria-busy={loading}>
       {offers.map((offer) => (
         <li key={offer.id}>
-          <OfferCard offer={offer} onOpen={onOpen} />
+          <OfferCard offer={offer} onOpen={onOpen} onStatus={onStatus} onDelete={onDelete} />
         </li>
       ))}
     </ul>

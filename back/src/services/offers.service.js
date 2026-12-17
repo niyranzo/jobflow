@@ -11,15 +11,18 @@ const FECHA = `(fecha_registro AT TIME ZONE current_setting('TimeZone')) AS fech
 
 // El listado no incluye "descripcion" (puede ser larga): se pide al abrir una oferta.
 // message_id tampoco se expone: es un dato interno de Gmail.
-const LIST_COLUMNS = `id, puesto, empresa, ubicacion, categoria, enlace, ${FECHA}`;
-const DETAIL_COLUMNS = `id, puesto, empresa, ubicacion, categoria, enlace, descripcion, ${FECHA}`;
+const ESTADO = `COALESCE(s.estado, 'PENDIENTE')`;
+const LIST_COLUMNS = `id, puesto, empresa, ubicacion, categoria, enlace, ${FECHA}, ${ESTADO} AS estado`;
+const DETAIL_COLUMNS = `${LIST_COLUMNS}, descripcion`;
+// Sin fila de seguimiento, la oferta está pendiente
+const FROM = `FROM public.ofertas LEFT JOIN public.ofertas_seguimiento s ON s.oferta_id = id`;
 
 // En un ILIKE, % y _ son comodines: los escapamos para que se busquen como texto normal
 function escapeLike(text) {
   return text.replace(/[\\%_]/g, '\\$&');
 }
 
-function buildWhere({ search, categoria, ubicacion }) {
+function buildWhere({ search, categoria, ubicacion, estado }) {
   const conditions = [];
   const params = [];
 
@@ -41,6 +44,11 @@ function buildWhere({ search, categoria, ubicacion }) {
     conditions.push(`ubicacion ILIKE $${params.length}`);
   }
 
+  if (estado) {
+    params.push(estado);
+    conditions.push(`${ESTADO} = $${params.length}`);
+  }
+
   const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
   return { where, params };
 }
@@ -53,10 +61,10 @@ export async function getOffers(filters) {
   const direction = order === 'asc' ? 'ASC' : 'DESC';
   const offset = (page - 1) * limit;
 
-  const countQuery = pool.query(`SELECT COUNT(*)::int AS total FROM public.ofertas ${where}`, params);
+  const countQuery = pool.query(`SELECT COUNT(*)::int AS total ${FROM} ${where}`, params);
   const dataQuery = pool.query(
     `SELECT ${LIST_COLUMNS}
-       FROM public.ofertas
+       ${FROM}
        ${where}
       ORDER BY fecha_registro ${direction} NULLS LAST, id ${direction}
       LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
@@ -74,7 +82,7 @@ export async function getOffers(filters) {
 
 export async function getOfferById(id) {
   const { rows } = await pool.query(
-    `SELECT ${DETAIL_COLUMNS} FROM public.ofertas WHERE id = $1`,
+    `SELECT ${DETAIL_COLUMNS} ${FROM} WHERE id = $1`,
     [id]
   );
   return rows[0] ?? null;

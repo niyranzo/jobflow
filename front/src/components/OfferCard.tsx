@@ -3,13 +3,14 @@ import { formatDate, humanize } from "@/lib/format";
 import type { Offer } from "@/lib/types";
 import { CategoryBadge } from "./CategoryBadge";
 import { BuildingIcon, CalendarIcon, PinIcon } from "./Icons";
+import { OfferActions, type OfferHandlers } from "./OfferActions";
 
-interface OfferCardProps {
+interface OfferCardProps extends OfferHandlers {
   offer: Offer;
   onOpen: (offer: Offer) => void;
 }
 
-export function OfferCard({ offer, onOpen }: OfferCardProps) {
+export function OfferCard({ offer, onOpen, onStatus, onDelete }: OfferCardProps) {
   const { label, tone } = categoryInfo(offer.categoria);
   const date = formatDate(offer.fecha_registro);
   const company = humanize(offer.empresa);
@@ -56,6 +57,8 @@ export function OfferCard({ offer, onOpen }: OfferCardProps) {
           </p>
         )}
       </div>
+
+      <OfferActions offer={offer} onStatus={onStatus} onDelete={onDelete} />
     </article>
   );
 }
